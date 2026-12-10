@@ -6,6 +6,7 @@ Python 3.13 stdlib only.
 
 import os
 import glob
+import bisect
 
 
 def solve_knapsack(capacity, items):
@@ -38,16 +39,11 @@ def solve_knapsack(capacity, items):
         mw = [INF] * (total_value + 1)
         mw[0] = 0
         for w, v in items:
-            # update mw[v:] with elementwise min of mw[v:] and (mw shifted by v) + w
-            # mw[v:] = [min(mw[v:][i], mw[i] + w) for i in range(len(mw)-v)]
-            # Fast pure Python: mw[v:] = list(map(min, mw[v:], map(lambda x: x + w, mw)))
-            # But we need mw shifted by v: mw2 = [mw[i] for i in range(v, total_value+1)] basically mw shifted
-            # Proper: for i from total_value down to v: mw[i] = min(mw[i], mw[i-v] + w)
-            # Using slice approach: mw[v:] = list(map(min, mw[v:], [(mw[i-v] if i-v >= 0 else INF) + w for i in range(v, total_value+1)]))
-            # Let's do the standard loop but in efficient Python
-            for i in range(total_value, v - 1, -1):
-                if mw[i - v] + w < mw[i]:
-                    mw[i] = mw[i - v] + w
+            if v == 0:
+                # items with zero value never change mw[0]'s reach
+                continue
+            # Fast slice+map update: mw[v+i] = min(mw[v+i], mw[i] + w) for all i
+            mw[v:] = list(map(min, mw[v:], map(w.__add__, mw)))
         # largest v with mw[v] <= capacity
         ans = 0
         for v in range(total_value, -1, -1):
